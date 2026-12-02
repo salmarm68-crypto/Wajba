@@ -7,6 +7,7 @@ use App\Models\Menu;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
 class MenuController extends Controller
@@ -41,8 +42,11 @@ class MenuController extends Controller
             'prix' => ['required', 'numeric', 'min:0'],
             'categorie' => ['required', Rule::enum(Categorie::class)],
             'image' => ['nullable', 'string', 'max:255'],
+            'photo' => ['nullable', 'file', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
             'disponible' => ['sometimes', 'boolean'],
         ]);
+
+        $data = $this->avecPhoto($request, $data);
 
         return response()->json(Menu::create($data)->refresh(), 201);
     }
@@ -55,10 +59,11 @@ class MenuController extends Controller
             'prix' => ['sometimes', 'required', 'numeric', 'min:0'],
             'categorie' => ['sometimes', 'required', Rule::enum(Categorie::class)],
             'image' => ['nullable', 'string', 'max:255'],
+            'photo' => ['nullable', 'file', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
             'disponible' => ['sometimes', 'boolean'],
         ]);
 
-        $menu->update($data);
+        $menu->update($this->avecPhoto($request, $data));
 
         return response()->json($menu->refresh());
     }
@@ -76,5 +81,26 @@ class MenuController extends Controller
         $menu->delete();
 
         return response()->noContent();
+    }
+
+    /**
+     * Si une photo est envoyée, elle est enregistrée dans public/uploads/plats
+     * et son chemin devient la valeur du champ « image ».
+     *
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    private function avecPhoto(Request $request, array $data): array
+    {
+        unset($data['photo']);
+
+        if ($request->hasFile('photo')) {
+            $fichier = $request->file('photo');
+            $nom = Str::uuid().'.'.$fichier->extension();
+            $fichier->move(public_path('uploads/plats'), $nom);
+            $data['image'] = '/uploads/plats/'.$nom;
+        }
+
+        return $data;
     }
 }

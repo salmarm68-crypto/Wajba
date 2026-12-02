@@ -30,6 +30,7 @@ Route::middleware('auth:sanctum')->group(function () {
 
     // Commandes, cuisine, addition et paiement (Serveur et Gérant)
     Route::get('/commandes', [CommandeController::class, 'index']);
+    Route::get('/commandes/export', [CommandeController::class, 'export'])->middleware('role:gerant');
     Route::post('/commandes', [CommandeController::class, 'store']);
     Route::get('/commandes/{commande}', [CommandeController::class, 'show']);
     Route::put('/commandes/{commande}', [CommandeController::class, 'update']);

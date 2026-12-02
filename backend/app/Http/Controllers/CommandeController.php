@@ -9,11 +9,13 @@ use App\Http\Resources\CommandeResource;
 use App\Models\Commande;
 use App\Models\Menu;
 use App\Models\Table;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class CommandeController extends Controller
 {
@@ -23,11 +25,60 @@ class CommandeController extends Controller
     /**
      * Liste des commandes.
      * Filtres : ?statut=en_cours (commandes ouvertes) ou un statut précis,
-     * ?table_id=, ?date=AAAA-MM-JJ.
+     * ?table_id=, ?date=AAAA-MM-JJ, ?recherche= (n° de commande, n° de table ou nom du serveur).
+     * Avec ?page= (et ?par_page=, 10 par défaut, 50 au plus), la liste est paginée ;
+     * sans ?page=, les 200 dernières commandes sont renvoyées (écran cuisine, plan de salle).
      */
     public function index(Request $request)
     {
-        $requete = Commande::with(self::RELATIONS)->latest('id');
+        $requete = $this->filtrer($request)->with(self::RELATIONS)->latest('id');
+
+        if ($request->has('page')) {
+            $parPage = min(max((int) $request->query('par_page', 10), 1), 50);
+
+            return CommandeResource::collection($requete->paginate($parPage));
+        }
+
+        return CommandeResource::collection($requete->limit(200)->get());
+    }
+
+    /** Export CSV (ouvrable dans Excel) des commandes, avec les mêmes filtres que la liste. Gérant. */
+    public function export(Request $request): StreamedResponse
+    {
+        $commandes = $this->filtrer($request)->with(['table', 'serveur'])->latest('id')->get();
+
+        $libelles = [
+            'en_attente' => 'En attente', 'en_preparation' => 'En préparation', 'prete' => 'Prête',
+            'servie' => 'Servie', 'payee' => 'Payée', 'annulee' => 'Annulée',
+        ];
+        $montant = fn ($valeur) => number_format((float) $valeur, 2, ',', '');
+
+        return response()->streamDownload(function () use ($commandes, $libelles, $montant) {
+            $sortie = fopen('php://output', 'w');
+            fwrite($sortie, "\xEF\xBB\xBF"); // BOM UTF-8 pour que Excel lise les accents
+            fputcsv($sortie, ['N°', 'Table', 'Serveur', 'Statut', 'Sous-total', 'Remise', 'TVA', 'Total', 'Paiement', 'Date'], ';', '"', '');
+            foreach ($commandes as $commande) {
+                fputcsv($sortie, [
+                    $commande->id,
+                    $commande->table?->numero,
+                    $commande->serveur?->nom,
+                    $libelles[$commande->statut->value] ?? $commande->statut->value,
+                    $montant($commande->sous_total),
+                    $montant($commande->remise),
+                    $montant($commande->tva),
+                    $montant($commande->total),
+                    $commande->mode_paiement?->value,
+                    $commande->created_at?->format('d/m/Y H:i'),
+                ], ';', '"', '');
+            }
+            fclose($sortie);
+        }, 'commandes-'.now()->format('Y-m-d').'.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
+    }
+
+    /** Applique les filtres communs à la liste et à l'export. */
+    private function filtrer(Request $request): Builder
+    {
+        $requete = Commande::query();
 
         if ($request->filled('statut')) {
             $statut = $request->query('statut');
@@ -43,8 +94,18 @@ class CommandeController extends Controller
         if ($request->filled('date')) {
             $requete->whereDate('created_at', $request->query('date'));
         }
+        if ($request->filled('recherche')) {
+            $terme = trim((string) $request->query('recherche'));
+            $requete->where(function (Builder $q) use ($terme) {
+                $q->whereHas('serveur', fn (Builder $s) => $s->where('nom', 'like', '%'.$terme.'%'));
+                if (ctype_digit($terme)) {
+                    $q->orWhere('commandes.id', (int) $terme)
+                        ->orWhereHas('table', fn (Builder $t) => $t->where('numero', (int) $terme));
+                }
+            });
+        }
 
-        return CommandeResource::collection($requete->limit(200)->get());
+        return $requete;
     }
 
     public function show(Commande $commande): CommandeResource
