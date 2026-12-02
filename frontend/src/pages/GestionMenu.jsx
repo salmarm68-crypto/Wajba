@@ -10,6 +10,8 @@ import {
 } from "../api/menus";
 import { CATEGORIES, mad, messagesErreur } from "../lib/statuts";
 import Pastille from "../components/Pastille";
+import PhotoPlat from "../components/PhotoPlat";
+import { urlImage } from "../lib/images";
 
 const VIDE = {
   id: null,
@@ -18,6 +20,7 @@ const VIDE = {
   prix: "",
   categorie: "plat",
   image: "",
+  photo: null,
   disponible: true,
 };
 
@@ -63,6 +66,7 @@ export default function GestionMenu() {
       prix: Number(formulaire.prix),
       categorie: formulaire.categorie,
       image: formulaire.image.trim() || null,
+      photo: formulaire.photo,
       disponible: formulaire.disponible,
     });
   };
@@ -75,6 +79,7 @@ export default function GestionMenu() {
       prix: String(menu.prix),
       categorie: menu.categorie,
       image: menu.image ?? "",
+      photo: null,
       disponible: menu.disponible,
     });
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -134,13 +139,32 @@ export default function GestionMenu() {
         </div>
 
         <div>
-          <label htmlFor="image" className="block text-sm font-medium mb-1">
-            {t("Image (adresse, facultatif)")}
+          <label htmlFor="photo" className="block text-sm font-medium mb-1">
+            {t("Photo du plat (facultatif)")}
           </label>
           <input
-            id="image" value={formulaire.image}
-            onChange={(e) => champ("image", e.target.value)} className={saisie}
+            id="photo" type="file" accept="image/jpeg,image/png,image/webp"
+            key={formulaire.id ?? "nouveau"}
+            onChange={(e) => champ("photo", e.target.files?.[0] ?? null)}
+            className="w-full text-sm file:mr-3 file:rounded-md file:border-0 file:bg-safran file:text-sur-safran file:px-3 file:py-2 file:font-medium"
           />
+          <p className="text-xs text-charbon/60 mt-1">{t("JPG, PNG ou WebP, 2 Mo maximum.")}</p>
+          {(formulaire.photo || formulaire.image) && (
+            <div className="flex items-center gap-3 mt-2">
+              <img
+                src={formulaire.photo ? URL.createObjectURL(formulaire.photo) : urlImage(formulaire.image)}
+                alt={t("Aperçu de l'image")}
+                className="w-16 h-16 rounded-lg object-cover"
+              />
+              <button
+                type="button"
+                onClick={() => setFormulaire((f) => ({ ...f, photo: null, image: "" }))}
+                className="text-sm underline text-charbon/70"
+              >
+                {t("Retirer la photo")}
+              </button>
+            </div>
+          )}
         </div>
 
         <div className="sm:col-span-2">
@@ -208,7 +232,9 @@ export default function GestionMenu() {
                 key={menu.id}
                 className="border border-charbon/15 rounded-lg p-3 bg-carte/60 flex flex-wrap items-center justify-between gap-3"
               >
-                <div className={menu.disponible ? "" : "opacity-60"}>
+                <div className={`flex items-center gap-3 ${menu.disponible ? "" : "opacity-60"}`}>
+                  <PhotoPlat menu={menu} className="w-12 h-12 rounded-lg text-2xl shrink-0" />
+                  <div>
                   <p className="font-medium">
                     {menu.nom}
                     {!menu.disponible && (
@@ -221,6 +247,7 @@ export default function GestionMenu() {
                     <p className="text-sm text-charbon/70">{menu.description}</p>
                   )}
                   <p className="text-sm mt-1">{mad(menu.prix)}</p>
+                  </div>
                 </div>
 
                 <div className="flex flex-wrap gap-2 text-sm">

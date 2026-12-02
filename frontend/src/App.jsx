@@ -13,6 +13,7 @@ import GestionTables from "./pages/GestionTables";
 import GestionServeurs from "./pages/GestionServeurs";
 import TableauDeBord from "./pages/TableauDeBord";
 import Ticket from "./pages/Ticket";
+import Historique from "./pages/Historique";
 
 export default function App() {
   return (
@@ -29,6 +30,7 @@ export default function App() {
           <Route path="/commandes/:id/addition" element={<Addition />} />
           <Route path="/commandes/:id/ticket" element={<Ticket />} />
           <Route path="/cuisine" element={<Cuisine />} />
+          <Route path="/historique" element={<Historique />} />
 
           {/* Gérant seulement : les autres rôles sont renvoyés vers le plan de salle */}
           <Route element={<RouteProtegee roles={["gerant"]} />}>

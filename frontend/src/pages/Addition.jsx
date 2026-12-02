@@ -4,12 +4,14 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { appliquerRemise, lireCommande, payerCommande } from "../api/commandes";
 import { MODES_PAIEMENT, mad, messagesErreur } from "../lib/statuts";
+import { useNotifier } from "../context/ToastContext";
 
 export default function Addition() {
   const { t } = useTranslation();
   const { id } = useParams();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const notifier = useNotifier();
 
   const { data: commande, isLoading, isError } = useQuery({
     queryKey: ["commande", id],
@@ -35,6 +37,7 @@ export default function Addition() {
     mutationFn: payerCommande,
     onSuccess: () => {
       rafraichir();
+      notifier(t("Paiement enregistré"), "succes");
       navigate(`/commandes/${id}/ticket`);
     },
   });

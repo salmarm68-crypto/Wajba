@@ -12,6 +12,7 @@ export default function Navbar() {
   const liens = [
     { to: "/", libelle: "Plan de salle", end: true },
     { to: "/cuisine", libelle: "Cuisine" },
+    { to: "/historique", libelle: "Historique" },
     // Pages réservées au Gérant
     ...(serveur.role === "gerant"
       ? [

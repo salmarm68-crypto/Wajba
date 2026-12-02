@@ -6,6 +6,8 @@ import { listerMenus } from "../api/menus";
 import { listerTables } from "../api/tables";
 import { creerCommande } from "../api/commandes";
 import Pastille from "../components/Pastille";
+import { useNotifier } from "../context/ToastContext";
+import PhotoPlat from "../components/PhotoPlat";
 import { CATEGORIES, mad, messagesErreur } from "../lib/statuts";
 
 const SINGULIER = { entree: "Entrée", plat: "Plat", dessert: "Dessert", boisson: "Boisson" };
@@ -16,6 +18,7 @@ export default function PriseCommande() {
   const tableId = Number(id);
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const notifier = useNotifier();
 
   const [recherche, setRecherche] = useState("");
   const [onglet, setOnglet] = useState(null);
@@ -29,6 +32,7 @@ export default function PriseCommande() {
     mutationFn: creerCommande,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["tables"] });
+      notifier(t("Commande envoyée en cuisine"), "succes");
       navigate("/");
     },
   });
@@ -161,7 +165,7 @@ export default function PriseCommande() {
               return (
                 <article
                   key={menu.id}
-                  className={`rounded-xl border p-5 flex flex-col transition-colors ${
+                  className={`rounded-xl border overflow-hidden flex flex-col transition-colors ${
                     !menu.disponible
                       ? "border-charbon/10 bg-white/40 opacity-60"
                       : quantite > 0
@@ -169,6 +173,11 @@ export default function PriseCommande() {
                         : "border-charbon/15 bg-carte"
                   }`}
                 >
+                  <PhotoPlat
+                    menu={menu}
+                    className={`h-36 w-full text-5xl ${menu.disponible ? "" : "grayscale"}`}
+                  />
+                  <div className="p-5 flex flex-col flex-1">
                   <p className="text-[11px] uppercase tracking-[0.14em] text-charbon/50">
                     {t(SINGULIER[menu.categorie] ?? menu.categorie)}
                   </p>
@@ -202,6 +211,7 @@ export default function PriseCommande() {
                       <Pastille ton="rouge">{t("Indisponible")}</Pastille>
                     )}
                   </div>
+                  </div>
                 </article>
               );
             })}
@@ -221,6 +231,7 @@ export default function PriseCommande() {
               {lignes.map((l) => (
                 <li key={l.menu.id} className="py-3 border-b border-charbon/10 last:border-0">
                   <div className="flex items-start gap-2">
+                    <PhotoPlat menu={l.menu} className="w-10 h-10 rounded-lg text-xl shrink-0" />
                     <p className="text-sm flex-1">{l.menu.nom}</p>
                     <div className="flex items-center gap-1">
                       <button

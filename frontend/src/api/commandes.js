@@ -48,3 +48,20 @@ export const payerCommande = async ({ id, mode_paiement }) => {
   const { data } = await api.post(`/commandes/${id}/paiement`, { mode_paiement });
   return data.data;
 };
+
+
+// Historique paginé : renvoie { data, meta } (meta.current_page, meta.last_page, meta.total).
+export const listerHistorique = async (params = {}) => {
+  const { data } = await api.get("/commandes", { params });
+  return data;
+};
+
+// Export CSV (Gérant) : le fichier est téléchargé par le navigateur.
+export const exporterCommandes = async (params = {}) => {
+  const { data } = await api.get("/commandes/export", { params, responseType: "blob" });
+  const lien = document.createElement("a");
+  lien.href = URL.createObjectURL(data);
+  lien.download = `commandes-${new Date().toISOString().slice(0, 10)}.csv`;
+  lien.click();
+  URL.revokeObjectURL(lien.href);
+};
