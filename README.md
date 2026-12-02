@@ -18,7 +18,9 @@ Projet de module **Programmation Web Dynamique S5 (IL)** — Faculté des Scienc
 - Prise de commande, modification, annulation et suivi des statuts (en attente, en préparation, prête, servie).
 - Écran cuisine avec actualisation automatique.
 - Addition (remise, TVA 10 %), paiement espèces ou carte, ticket imprimable, libération de la table.
-- Gérant : gestion du menu, des tables et des serveurs, tableau de bord.
+- Gérant : gestion du menu (avec photo de chaque plat, ajoutée depuis l'ordinateur), des tables et des serveurs, tableau de bord avec statistiques des 7 derniers jours (chiffre d'affaires par jour, panier moyen, modes de paiement, chiffre d'affaires par serveur, plats les plus vendus).
+- Historique des commandes avec recherche, filtres (statut, date) et pagination ; export CSV (ouvrable dans Excel) réservé au Gérant.
+- Notifications à l'écran : nouvelle commande d'un autre serveur, commande prête, commande envoyée, paiement enregistré.
 - Interface en **français** (par défaut) ou en **anglais**, thème **clair** (par défaut) ou **sombre** : le choix est mémorisé dans le navigateur.
 
 ## Structure du dépôt
@@ -114,7 +116,8 @@ L'adresse de l'API est définie dans `frontend/.env` (`VITE_API_URL=http://local
 | POST | `/api/logout` ; GET `/api/me` | connecté |
 | GET | `/api/menus`, `/api/tables` | Serveur et Gérant |
 | POST, PUT, PATCH, DELETE | `/api/menus`, `/api/tables` | Gérant |
-| GET, POST, PUT, DELETE | `/api/commandes` | Serveur et Gérant |
+| GET, POST, PUT, DELETE | `/api/commandes` (GET : `?statut=`, `?date=`, `?recherche=`, `?page=` pour la pagination) | Serveur et Gérant |
+| GET | `/api/commandes/export` (CSV) | Gérant |
 | PATCH | `/api/commandes/{id}/statut` | Serveur et Gérant |
 | POST | `/api/commandes/{id}/addition`, `/paiement` ; PATCH `/remise` | Serveur et Gérant |
 | GET, PUT, DELETE | `/api/serveurs` | Gérant |
